@@ -176,8 +176,11 @@ footer{text-align:center;padding:36px 16px 48px;font-family:"Pixelify Sans",mono
 body.intro-on{overflow:hidden}
 #intro{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;
   background:linear-gradient(var(--grid) 2px,transparent 2px) 0 0/60px 60px,linear-gradient(90deg,var(--grid) 2px,transparent 2px) 0 0/60px 60px,var(--page);
-  transition:transform .8s steps(10)}
-#intro.out{transform:translateY(-100%)}
+  transition:transform .9s cubic-bezier(.76,0,.24,1),opacity .9s ease;will-change:transform}
+#intro.out{transform:translateY(-100%);opacity:.0}
+#intro .scene,#intro .ttl{transition:transform .9s cubic-bezier(.76,0,.24,1)}
+#intro.out .scene{transform:translateY(40px) scale(.96)}
+#intro.out .ttl{transform:translateY(20px)}
 #intro .scene{width:min(560px,92vw);border-radius:14px;box-shadow:8px 8px 0 var(--ink)}
 #intro .ttl{font-family:"Fredoka",sans-serif;font-weight:700;color:var(--lime);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;text-shadow:4px 5px 0 var(--ink);font-size:clamp(34px,8vw,64px);line-height:1;text-align:center;margin:6px 0 0}
 #intro .sub2{font-family:"Pixelify Sans",monospace;font-weight:600;font-size:18px;color:var(--pageink,var(--ink));text-align:center}
@@ -186,7 +189,7 @@ body.intro-on{overflow:hidden}
 #play:active{transform:translate(4px,4px);box-shadow:2px 2px 0 var(--ink)}
 @keyframes pulse{50%{background:#ff6fbd}}
 #loadbar{width:min(300px,70vw);height:22px;border:3px solid var(--ink);border-radius:6px;background:#fff;overflow:hidden;display:none}
-#loadbar i{display:block;height:100%;width:0;background:var(--lime);transition:width .9s steps(9)}
+#loadbar i{display:block;height:100%;width:0;background:var(--lime);transition:width .9s cubic-bezier(.4,0,.2,1)}
 #intro.go #play,#intro.go .sub2{display:none}
 #intro.go #loadbar{display:block}
 #intro.go #loadbar i{width:100%}
@@ -458,7 +461,7 @@ document.querySelectorAll('.sprite[data-s]').forEach(el=>{
     try{sessionStorage.setItem('kaseIntro','1')}catch(e){}
     document.body.classList.remove('intro-on'); window.scrollTo(0,0);
     if(reduce){intro.remove();return}
-    intro.classList.add('out'); setTimeout(()=>intro.remove(),900);
+    intro.classList.add('out'); setTimeout(()=>intro.remove(),1000);
   }
   play.addEventListener('click',()=>{
     if(reduce){finish();return}
