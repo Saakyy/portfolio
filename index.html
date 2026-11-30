@@ -171,9 +171,36 @@ footer{text-align:center;padding:36px 16px 48px;font-family:"Pixelify Sans",mono
 :focus-visible{outline:4px solid var(--pink);outline-offset:3px}
 @media(max-width:560px){nav a{display:none}.win .body{padding:16px}.hero .body{padding:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.eyeblink{opacity:0}.bubble{transform:scale(1)}}
+
+/* ---------- tela de abertura ---------- */
+body.intro-on{overflow:hidden}
+#intro{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;
+  background:linear-gradient(var(--grid) 2px,transparent 2px) 0 0/60px 60px,linear-gradient(90deg,var(--grid) 2px,transparent 2px) 0 0/60px 60px,var(--page);
+  transition:transform .8s steps(10)}
+#intro.out{transform:translateY(-100%)}
+#intro .scene{width:min(560px,92vw);border-radius:14px;box-shadow:8px 8px 0 var(--ink)}
+#intro .ttl{font-family:"Fredoka",sans-serif;font-weight:700;color:var(--lime);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;text-shadow:4px 5px 0 var(--ink);font-size:clamp(34px,8vw,64px);line-height:1;text-align:center;margin:6px 0 0}
+#intro .sub2{font-family:"Pixelify Sans",monospace;font-weight:600;font-size:18px;color:var(--pageink,var(--ink));text-align:center}
+#play{font-family:"Pixelify Sans",monospace;font-weight:700;font-size:28px;letter-spacing:.08em;cursor:pointer;background:var(--pink);color:#fff;border:4px solid var(--ink);border-radius:14px;padding:10px 38px;box-shadow:6px 6px 0 var(--ink);transition:transform .1s,box-shadow .1s;animation:pulse 1s steps(2) infinite}
+#play:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--ink)}
+#play:active{transform:translate(4px,4px);box-shadow:2px 2px 0 var(--ink)}
+@keyframes pulse{50%{background:#ff6fbd}}
+#loadbar{width:min(300px,70vw);height:22px;border:3px solid var(--ink);border-radius:6px;background:#fff;overflow:hidden;display:none}
+#loadbar i{display:block;height:100%;width:0;background:var(--lime);transition:width .9s steps(9)}
+#intro.go #play,#intro.go .sub2{display:none}
+#intro.go #loadbar{display:block}
+#intro.go #loadbar i{width:100%}
 </style>
 </head>
 <body>
+
+<div id="intro" role="dialog" aria-label="Tela de abertura" hidden>
+  <div class="scene" id="introScene"></div>
+  <h2 class="ttl">PRESS START</h2>
+  <p class="sub2">♥ kase.exe ♥</p>
+  <button id="play" type="button">▶ JOGAR</button>
+  <div id="loadbar"><i></i></div>
+</div>
 
 <div class="sky" aria-hidden="true">
   <div class="cloud sprite" data-s="cloud" data-px="6"></div>
@@ -417,6 +444,26 @@ document.querySelectorAll('.sprite[data-s]').forEach(el=>{
     <rect x="0" y="246" width="400" height="54" fill="#B39BE8" stroke="#2B1B3D" stroke-width="4"/>
     <rect x="330" y="214" width="40" height="14" fill="#6EDDE8" stroke="#2B1B3D" stroke-width="3"/>
   </svg>`;
+})();
+
+/* ---------- tela de abertura ---------- */
+(function(){
+  const intro=document.getElementById('intro'), play=document.getElementById('play');
+  let seen=false; try{seen=sessionStorage.getItem('kaseIntro')==='1'}catch(e){}
+  if(seen||location.hash){intro.remove();return}
+  document.getElementById('introScene').innerHTML=document.getElementById('scene').innerHTML;
+  intro.hidden=false; document.body.classList.add('intro-on'); play.focus();
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function finish(){
+    try{sessionStorage.setItem('kaseIntro','1')}catch(e){}
+    document.body.classList.remove('intro-on'); window.scrollTo(0,0);
+    if(reduce){intro.remove();return}
+    intro.classList.add('out'); setTimeout(()=>intro.remove(),900);
+  }
+  play.addEventListener('click',()=>{
+    if(reduce){finish();return}
+    intro.classList.add('go'); setTimeout(finish,1000);
+  });
 })();
 
 /* ---------- faixa ---------- */
