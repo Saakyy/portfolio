@@ -208,6 +208,22 @@ section{padding:120px 0 10px}
 footer{position:relative;z-index:2;text-align:center;padding:70px 16px 80px}
 footer span{display:inline-block;font-family:"Special Elite",monospace;font-size:15px;letter-spacing:.08em;background:var(--bone);color:var(--ink);padding:8px 18px;transform:rotate(-1deg);box-shadow:4px 5px 0 rgba(0,0,0,.55)}
 
+/* ---------- música tocando (colagem) ---------- */
+.radio{position:fixed;right:18px;bottom:18px;z-index:70;width:214px;transform:rotate(2deg);filter:drop-shadow(5px 7px 0 rgba(0,0,0,.55))}
+.radio[hidden]{display:none}
+.radio-bar{display:block;width:100%;border:0;cursor:pointer;background:var(--noise),#efe4d4;color:var(--ink);font-family:"Special Elite",monospace;font-size:13px;letter-spacing:.2em;text-transform:uppercase;text-align:center;padding:11px 10px;transition:background .3s}
+.radio-bar:hover{background:var(--noise),#f7ece0}
+.radio-info{background:var(--noise),#e6d6c0;color:var(--ink);text-align:center;padding:12px 12px 10px;border-bottom:1px dashed rgba(26,11,18,.4);animation:radioIn .45s cubic-bezier(.3,1.4,.5,1)}
+.radio-info[hidden]{display:none}
+.radio-info strong{display:block;font-family:"UnifrakturCook",serif;font-size:25px;line-height:1.1;color:var(--wine)}
+.radio-info span{display:block;font-size:15px;font-style:italic;margin:2px 0 8px}
+.radio-info a{display:inline-block;font-family:"Special Elite",monospace;font-size:13px;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;background:var(--ink);color:var(--pink);padding:5px 14px;box-shadow:3px 4px 0 rgba(212,86,138,.7);transition:transform .3s cubic-bezier(.3,1.5,.5,1),background .3s,color .3s}
+.radio-info a:hover{transform:translateY(-2px) rotate(-1.5deg);background:var(--rose);color:#fff}
+@keyframes radioIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.radio-yt{position:absolute;left:-400px;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;overflow:hidden}
+.radio-yt iframe{width:200px;height:200px;border:0}
+@media(max-width:860px){.radio{right:8px;bottom:8px;width:200px;transform:rotate(1deg)}}
+
 /* ---------- portão do castelo ---------- */
 .gate{position:fixed;inset:0;z-index:999;overflow:hidden;background:#05030a;transition:opacity 1.6s ease}
 .gate.fade{opacity:0}
@@ -272,6 +288,15 @@ footer span{display:inline-block;font-family:"Special Elite",monospace;font-size
   </div>
 </div>
 
+<aside id="radio" class="radio" hidden aria-label="Música tocando">
+  <div class="radio-info" id="radioInfo" hidden>
+    <strong>The Farthest Land</strong>
+    <span>Shadow of the Colossus OST</span>
+    <a href="https://www.youtube.com/watch?v=qvtEXFC0MFs" target="_blank" rel="noopener">YouTube ↗</a>
+  </div>
+  <button type="button" class="radio-bar" id="radioBar" aria-expanded="false">♪ tocando agora</button>
+  <div class="radio-yt" aria-hidden="true"><div id="ytp"></div></div>
+</aside>
 <div class="bg" id="bg" aria-hidden="true"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
@@ -523,99 +548,33 @@ function startReveal(){
   if(!REDUCE)addEventListener('scroll',()=>{if(ticking)return;ticking=true;requestAnimationFrame(()=>{const y=Math.min(scrollY,900);pp.style.transform=`translateY(${y*.16}px) scale(${1+y*.0001})`;ticking=false})},{passive:true});
 }
 
-/* ---------- música: harpa e violino, criada em código (sem direitos autorais) ---------- */
+/* ---------- música: player oficial do YouTube (Shadow of the Colossus OST, "The Farthest Land") ---------- */
 const Music=(function(){
-  let ctx,master,verb,started=false,on=true,timer=null,nextT=0,step=0;
+  const VID='qvtEXFC0MFs';
+  let player=null,ready=false,loading=false,want=false,on=true;
   try{if(localStorage.getItem('kaseMusic')==='off')on=false}catch(e){}
-  const btn=document.getElementById('music');
-  const mtof=m=>440*Math.pow(2,(m-69)/12);
-  const CH=[[50,53,57],[48,52,55],[43,47,50],[45,48,52]];      /* Dm, C, G, Am */
-  const SC=[62,64,65,67,69,71,72,74,76,77,79,81];               /* ré dórico */
-  const BELL=[86,88,91,93,95,98];
-  const PAT=[0,2,3,2,4,2,3,2];
-  const EIGHTH=60/70/2;
-  function ui(){btn.classList.toggle('off',!on);btn.style.opacity=on?'1':'.45';btn.textContent=on?'♪':'♪̸';btn.setAttribute('aria-pressed',on)}
-  function ir(sec){const n=ctx.sampleRate*sec,b=ctx.createBuffer(2,n,ctx.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6)}return b}
-  function pluck(f,t,dur,vel,wet){
-    const o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();
-    o.type='triangle';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;
-    const g2=ctx.createGain();g2.gain.value=.3;
-    lp.type='lowpass';lp.frequency.setValueAtTime(3200,t);lp.frequency.exponentialRampToValueAtTime(700,t+dur);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.006);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
-    o.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(master);
-    const s=ctx.createGain();s.gain.value=wet;g.connect(s);s.connect(verb);
-    o.start(t);o2.start(t);o.stop(t+dur+.1);o2.stop(t+dur+.1);
+  const btn=document.getElementById('music'), box=document.getElementById('radio');
+  function ui(){btn.style.opacity=on?'1':'.45';btn.textContent=on?'♪':'♪̸';btn.setAttribute('aria-pressed',on)}
+  function load(){
+    if(loading)return; loading=true;
+    window.onYouTubeIframeAPIReady=()=>{
+      player=new YT.Player('ytp',{width:200,height:200,videoId:VID,
+        playerVars:{playsinline:1,loop:1,playlist:VID,rel:0,modestbranding:1},
+        events:{onReady:()=>{ready=true;player.setVolume(55);if(want&&on)player.playVideo()},
+                onError:()=>{box.hidden=true}}});
+    };
+    const s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; s.onerror=()=>{box.hidden=true}; document.head.appendChild(s);
   }
-  /* violino: serra levemente desafinada + vibrato que entra devagar + ataque de arco */
-  function violin(f,t,dur,vel){
-    const o1=ctx.createOscillator(),o2=ctx.createOscillator(),o3=ctx.createOscillator();
-    o1.type='sawtooth';o2.type='sawtooth';o3.type='triangle';
-    o1.frequency.value=f;o2.frequency.value=f;o3.frequency.value=f;
-    o1.detune.value=-7;o2.detune.value=7;
-    const mix=ctx.createGain();mix.gain.value=.5;
-    const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.Q.value=.8;
-    lp.frequency.setValueAtTime(900,t);lp.frequency.linearRampToValueAtTime(2700,t+.25);
-    const body=ctx.createBiquadFilter();body.type='peaking';body.frequency.value=1700;body.gain.value=4;body.Q.value=.9;
-    const g=ctx.createGain();
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.14);g.gain.setValueAtTime(vel,t+dur-.05);g.gain.linearRampToValueAtTime(0,t+dur+.4);
-    const lfo=ctx.createOscillator(),lg=ctx.createGain();
-    lfo.frequency.value=5.3+Math.random()*.6;
-    lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(11,t+.45);
-    lfo.connect(lg);lg.connect(o1.detune);lg.connect(o2.detune);
-    o1.connect(mix);o2.connect(mix);o3.connect(mix);mix.connect(lp);lp.connect(body);body.connect(g);g.connect(master);
-    const s=ctx.createGain();s.gain.value=.75;g.connect(s);s.connect(verb);
-    for(const o of [o1,o2,o3,lfo]){o.start(t);o.stop(t+dur+.5)}
-  }
-  let mi=6;
-  const PHR=[[4,4],[3,3,2],[8],[2,2,4],[6,2],[2,2,2,2]];
-  function phrase(t){
-    if(Math.random()<.22)return;
-    const p=PHR[Math.floor(Math.random()*PHR.length)]; let at=0;
-    for(const len of p){
-      mi=Math.max(3,Math.min(9,mi+[-2,-1,-1,0,1,1,2][Math.floor(Math.random()*7)]));
-      violin(mtof(SC[mi]),t+at*EIGHTH,len*EIGHTH*.96,.07);
-      at+=len;
-    }
-  }
-  function drone(){
-    for(const [m,v] of [[38,.05],[45,.035],[50,.025]]){
-      const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter(),l=ctx.createOscillator(),lg=ctx.createGain();
-      o.type='triangle';o.frequency.value=mtof(m);o.detune.value=(Math.random()-.5)*8;
-      lp.type='lowpass';lp.frequency.value=420;g.gain.value=v;
-      l.frequency.value=.06+Math.random()*.05;lg.gain.value=v*.5;l.connect(lg);lg.connect(g.gain);
-      o.connect(lp);lp.connect(g);g.connect(master);o.start();l.start();
-    }
-  }
-  function tick(){
-    while(nextT<ctx.currentTime+.7){
-      const bar=Math.floor(step/8)%4, i=step%8, ch=CH[bar];
-      const tones=[ch[0],ch[1],ch[2],ch[0]+12,ch[1]+12,ch[2]+12];
-      pluck(mtof(tones[PAT[i]]+12),nextT,1.5,i%4===0?.2:.13,.45);
-      if(i===0)pluck(mtof(ch[0]-12+12),nextT,2.2,.16,.3);
-      if(i===0) phrase(nextT);
-      nextT+=EIGHTH; step++;
-    }
-  }
-  function start(){
-    if(!on||started&&ctx.state==='running')return;
-    if(!started){
-      const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
-      ctx=new AC();
-      const comp=ctx.createDynamicsCompressor(); master=ctx.createGain(); master.gain.value=0;
-      verb=ctx.createConvolver(); verb.buffer=ir(3.4); const vg=ctx.createGain(); vg.gain.value=.55;
-      master.connect(comp);verb.connect(vg);vg.connect(comp);comp.connect(ctx.destination);
-      drone(); nextT=ctx.currentTime+.2; timer=setInterval(tick,120); started=true;
-    }
-    ctx.resume(); master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(master.gain.value,ctx.currentTime); master.gain.linearRampToValueAtTime(.55,ctx.currentTime+5);
-  }
+  function start(){ if(!on)return; want=true; box.hidden=false; if(!loading)load(); else if(ready)player.playVideo() }
   function toggle(){
     on=!on; try{localStorage.setItem('kaseMusic',on?'on':'off')}catch(e){}
     ui();
     if(on){start()}
-    else if(started){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(master.gain.value,ctx.currentTime);master.gain.linearRampToValueAtTime(0,ctx.currentTime+1.2)}
+    else{want=false; box.hidden=true; info.hidden=true; bar.setAttribute('aria-expanded','false'); if(ready)player.pauseVideo()}
   }
   btn.addEventListener('click',toggle);
-  document.addEventListener('visibilitychange',()=>{if(!started)return;document.hidden?ctx.suspend():(on&&ctx.resume())});
+  const bar=document.getElementById('radioBar'), info=document.getElementById('radioInfo');
+  bar.addEventListener('click',()=>{const open=info.hidden; info.hidden=!open; bar.setAttribute('aria-expanded',open)});
   ui();
   return {start};
 })();
